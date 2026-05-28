@@ -1,0 +1,112 @@
+package myPackage;
+
+import java.io.IOException;
+import java.util.Scanner;
+
+public class SimpleRoguelike {
+	// 地圖大小
+    private static final int WIDTH = 40;
+    private static final int HEIGHT = 15;
+
+    // 遊戲物件符號 (NetHack 風格)
+    private static final char PLAYER = '@';
+    private static final char WALL = '#';
+    private static final char FLOOR = '.';
+
+    // 地圖與玩家座標
+    private static char[][] map = new char[HEIGHT][WIDTH];
+    private static int playerX = 5;
+    private static int playerY = 5;
+    private static boolean isRunning = true;
+
+    public static void main(String[] args) {
+        initMap();
+        Scanner scanner = new Scanner(System.in);
+
+        System.out.println("--- 歡迎來到 Java Roguelike 地牢 ---");
+        System.out.println("使用 WASD 移動，輸入 Q 離開遊戲。");
+
+        // 遊戲主迴圈 (Game Loop)
+        while (isRunning) {
+            drawMap();
+            System.out.print("你的下一步 (W/A/S/D): ");
+            String input = scanner.nextLine().toLowerCase();
+            
+            if (input.length() > 0) {
+                handleInput(input.charAt(0));
+            }
+        }
+
+        System.out.println("感謝遊玩！再見！");
+        scanner.close();
+    }
+
+    // 初始化地圖：四周是牆壁，中間是地板
+    private static void initMap() {
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                if (y == 0 || y == HEIGHT - 1 || x == 0 || x == WIDTH - 1) {
+                    map[y][x] = WALL;
+                } else {
+                    map[y][x] = FLOOR;
+                }
+            }
+        }
+        // 隨機放幾道內牆增加樂趣
+        map[5][10] = WALL;
+        map[6][10] = WALL;
+        map[7][10] = WALL;
+    }
+
+    // 繪製畫面
+    private static void drawMap() {
+        // 清除畫面 (有些終端機不支援，但至少能推開舊畫面)
+        //System.out.print("\033[H\033[2J");
+        //System.out.flush();
+    	
+    	clearScreen();
+
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                // 如果是玩家位置，畫出玩家，否則畫出地圖物件
+                if (x == playerX && y == playerY) {
+                    System.out.print(PLAYER);
+                } else {
+                    System.out.print(map[y][x]);
+                }
+            }
+            System.out.println();
+        }
+    }
+    //刷新windows cmd
+    private static void clearScreen() {
+    	try {
+			new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+			} catch (IOException | InterruptedException e) {
+				for (int i = 0; i < 50; i++) System.out.println();
+		}
+    }
+
+    // 處理玩家輸入與碰撞偵測
+    private static void handleInput(char nextStep) {
+        int targetX = playerX;
+        int targetY = playerY;
+
+        switch (nextStep) {
+            case 'w': targetY--; break; // 向上
+            case 's': targetY++; break; // 向下
+            case 'a': targetX--; break; // 向左
+            case 'd': targetX++; break; // 向右
+            case 'q': isRunning = false; return;
+            default: return; // 無效輸入不消耗回合
+        }
+
+        // 碰撞偵測：目標位置不是牆壁才能移動
+        if (map[targetY][targetX] != WALL) {
+            playerX = targetX;
+            playerY = targetY;
+        } else {
+            System.out.println(" 咚！你撞到牆了！");
+        }
+    }
+}
